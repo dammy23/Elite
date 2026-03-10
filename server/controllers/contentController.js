@@ -1,12 +1,13 @@
 // Team members, testimonials, and forms controller
-const prisma = require('../utils/prisma');
+const TeamMember = require('../models/TeamMember');
+const Testimonial = require('../models/Testimonial');
+const ContactSubmission = require('../models/ContactSubmission');
+const BootcampApplication = require('../models/BootcampApplication');
 
 // === TEAM MEMBERS ===
 const getAllTeamMembers = async (req, res) => {
   try {
-    const members = await prisma.teamMember.findMany({
-      orderBy: { createdAt: 'desc' }
-    });
+    const members = await TeamMember.find().sort({ order: 1, createdAt: -1 });
     res.json(members);
   } catch (error) {
     console.error('Get team members error:', error);
@@ -16,14 +17,21 @@ const getAllTeamMembers = async (req, res) => {
 
 const createTeamMember = async (req, res) => {
   try {
-    const { name, role, bio, image } = req.body;
+    const { name, position, bio, image, email, linkedin, twitter, github } = req.body;
     
-    if (!name || !role) {
-      return res.status(400).json({ error: 'Name and role are required' });
+    if (!name || !position) {
+      return res.status(400).json({ error: 'Name and position are required' });
     }
     
-    const member = await prisma.teamMember.create({
-      data: { name, role, bio, image }
+    const member = await TeamMember.create({ 
+      name, 
+      position, 
+      bio, 
+      image, 
+      email, 
+      linkedin, 
+      twitter, 
+      github 
     });
     
     res.status(201).json(member);
@@ -35,10 +43,15 @@ const createTeamMember = async (req, res) => {
 
 const updateTeamMember = async (req, res) => {
   try {
-    const member = await prisma.teamMember.update({
-      where: { id: parseInt(req.params.id) },
-      data: req.body
-    });
+    const member = await TeamMember.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    
+    if (!member) {
+      return res.status(404).json({ error: 'Team member not found' });
+    }
     
     res.json(member);
   } catch (error) {
@@ -49,9 +62,11 @@ const updateTeamMember = async (req, res) => {
 
 const deleteTeamMember = async (req, res) => {
   try {
-    await prisma.teamMember.delete({
-      where: { id: parseInt(req.params.id) }
-    });
+    const member = await TeamMember.findByIdAndDelete(req.params.id);
+    
+    if (!member) {
+      return res.status(404).json({ error: 'Team member not found' });
+    }
     
     res.json({ message: 'Team member deleted successfully' });
   } catch (error) {
@@ -63,10 +78,8 @@ const deleteTeamMember = async (req, res) => {
 // === TESTIMONIALS ===
 const getAllTestimonials = async (req, res) => {
   try {
-    const testimonials = await prisma.testimonial.findMany({
-      where: req.user ? {} : { published: true },
-      orderBy: { createdAt: 'desc' }
-    });
+    const filter = req.user ? {} : { featured: true };
+    const testimonials = await Testimonial.find(filter).sort({ createdAt: -1 });
     res.json(testimonials);
   } catch (error) {
     console.error('Get testimonials error:', error);
@@ -76,14 +89,20 @@ const getAllTestimonials = async (req, res) => {
 
 const createTestimonial = async (req, res) => {
   try {
-    const { author, content, image, published } = req.body;
+    const { name, position, company, content, rating, image, featured } = req.body;
     
-    if (!author || !content) {
-      return res.status(400).json({ error: 'Author and content are required' });
+    if (!name || !content) {
+      return res.status(400).json({ error: 'Name and content are required' });
     }
     
-    const testimonial = await prisma.testimonial.create({
-      data: { author, content, image, published: published ?? true }
+    const testimonial = await Testimonial.create({ 
+      name, 
+      position, 
+      company, 
+      content, 
+      rating, 
+      image, 
+      featured: featured ?? false 
     });
     
     res.status(201).json(testimonial);
@@ -95,10 +114,15 @@ const createTestimonial = async (req, res) => {
 
 const updateTestimonial = async (req, res) => {
   try {
-    const testimonial = await prisma.testimonial.update({
-      where: { id: parseInt(req.params.id) },
-      data: req.body
-    });
+    const testimonial = await Testimonial.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    
+    if (!testimonial) {
+      return res.status(404).json({ error: 'Testimonial not found' });
+    }
     
     res.json(testimonial);
   } catch (error) {
@@ -109,9 +133,11 @@ const updateTestimonial = async (req, res) => {
 
 const deleteTestimonial = async (req, res) => {
   try {
-    await prisma.testimonial.delete({
-      where: { id: parseInt(req.params.id) }
-    });
+    const testimonial = await Testimonial.findByIdAndDelete(req.params.id);
+    
+    if (!testimonial) {
+      return res.status(404).json({ error: 'Testimonial not found' });
+    }
     
     res.json({ message: 'Testimonial deleted successfully' });
   } catch (error) {
@@ -123,9 +149,7 @@ const deleteTestimonial = async (req, res) => {
 // === CONTACT SUBMISSIONS ===
 const getAllContactSubmissions = async (req, res) => {
   try {
-    const submissions = await prisma.contactSubmission.findMany({
-      orderBy: { createdAt: 'desc' }
-    });
+    const submissions = await ContactSubmission.find().sort({ createdAt: -1 });
     res.json(submissions);
   } catch (error) {
     console.error('Get submissions error:', error);
@@ -135,14 +159,19 @@ const getAllContactSubmissions = async (req, res) => {
 
 const createContactSubmission = async (req, res) => {
   try {
-    const { name, email, message, type } = req.body;
+    const { name, email, phone, subject, message } = req.body;
     
     if (!name || !email || !message) {
       return res.status(400).json({ error: 'Name, email, and message are required' });
     }
     
-    const submission = await prisma.contactSubmission.create({
-      data: { name, email, message, type }
+    const submission = await ContactSubmission.create({ 
+      name, 
+      email, 
+      phone, 
+      subject, 
+      message,
+      ipAddress: req.ip 
     });
     
     // TODO: Send email notification
@@ -157,14 +186,20 @@ const createContactSubmission = async (req, res) => {
 // === BOOTCAMP APPLICATIONS ===
 const createBootcampApplication = async (req, res) => {
   try {
-    const { name, email, phone, bootcampId, message } = req.body;
+    const { name, email, phone, bootcamp, education, experience, motivation } = req.body;
     
-    if (!name || !email || !bootcampId) {
+    if (!name || !email || !bootcamp) {
       return res.status(400).json({ error: 'Name, email, and bootcamp are required' });
     }
     
-    const application = await prisma.bootcampApplication.create({
-      data: { name, email, phone, bootcampId: parseInt(bootcampId), message }
+    const application = await BootcampApplication.create({ 
+      name, 
+      email, 
+      phone, 
+      bootcamp, 
+      education, 
+      experience, 
+      motivation 
     });
     
     // TODO: Send email notification

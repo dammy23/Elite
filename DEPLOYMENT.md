@@ -50,7 +50,7 @@ This guide covers deploying the full-stack application to production.
 
 4. **Add Environment Variables**
    ```
-   DATABASE_URL=<your-database-url>
+   ELITE_DATABASE_URL=<your-database-url>
    JWT_SECRET=<generate-strong-secret>
    PORT=4000
    NODE_ENV=production
@@ -82,7 +82,7 @@ Similar process to Render, with automatic GitHub integration.
 # Install Heroku CLI
 heroku create elite247-api
 git subtree push --prefix server heroku main
-heroku config:set DATABASE_URL=<url> JWT_SECRET=<secret>
+heroku config:set ELITE_DATABASE_URL=<url> JWT_SECRET=<secret>
 heroku run npx prisma migrate deploy
 ```
 
@@ -161,11 +161,11 @@ Same deployment process as website, but:
    ```prisma
    datasource db {
      provider = "mysql"
-     url      = env("DATABASE_URL")
+     url      = env("ELITE_DATABASE_URL")
      relationMode = "prisma"
    }
    ```
-5. Update `DATABASE_URL` in environment variables
+5. Update `ELITE_DATABASE_URL` in environment variables
 6. Run migrations: `npx prisma migrate deploy`
 
 ### Option 3: AWS RDS (MySQL)
@@ -340,7 +340,7 @@ pm2 logs elite247-api
 ```
 
 ### Database connection errors
-- Verify DATABASE_URL is correct
+- Verify ELITE_DATABASE_URL is correct
 - Check firewall/security groups
 - Ensure database is running
 - Run `npx prisma generate`
@@ -362,7 +362,7 @@ pm2 logs elite247-api
 
 ### Backend (.env)
 ```env
-DATABASE_URL=
+ELITE_DATABASE_URL=
 JWT_SECRET=
 PORT=4000
 NODE_ENV=production

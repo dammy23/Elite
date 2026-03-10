@@ -1,12 +1,12 @@
 // Bootcamps controller
-const prisma = require('../utils/prisma');
+const Bootcamp = require('../models/Bootcamp');
+const BootcampApplication = require('../models/BootcampApplication');
 
 // Get all bootcamps
 const getAllBootcamps = async (req, res) => {
   try {
-    const bootcamps = await prisma.bootcamp.findMany({
-      where: req.user ? {} : { published: true }
-    });
+    const filter = req.user ? {} : { active: true };
+    const bootcamps = await Bootcamp.find(filter).sort({ createdAt: -1 });
     res.json(bootcamps);
   } catch (error) {
     console.error('Get bootcamps error:', error);
@@ -17,11 +17,9 @@ const getAllBootcamps = async (req, res) => {
 // Get bootcamp by slug
 const getBootcampBySlug = async (req, res) => {
   try {
-    const bootcamp = await prisma.bootcamp.findUnique({
-      where: { slug: req.params.slug }
-    });
+    const bootcamp = await Bootcamp.findOne({ slug: req.params.slug });
     
-    if (!bootcamp || (!bootcamp.published && !req.user)) {
+    if (!bootcamp || (!bootcamp.active && !req.user)) {
       return res.status(404).json({ error: 'Bootcamp not found' });
     }
     
@@ -35,15 +33,13 @@ const getBootcampBySlug = async (req, res) => {
 // Create bootcamp (protected)
 const createBootcamp = async (req, res) => {
   try {
-    const { title, slug, description, curriculum, duration, instructor, pricing, published } = req.body;
+    const { title, slug, description, duration, level, price } = req.body;
     
-    if (!title || !slug || !description) {
-      return res.status(400).json({ error: 'Title, slug, and description are required' });
+    if (!title || !slug || !description || !duration || !level || price === undefined) {
+      return res.status(400).json({ error: 'Title, slug, description, duration, level, and price are required' });
     }
     
-    const bootcamp = await prisma.bootcamp.create({
-      data: { title, slug, description, curriculum, duration, instructor, pricing, published: published ?? true }
-    });
+    const bootcamp = await Bootcamp.create(req.body);
     
     res.status(201).json(bootcamp);
   } catch (error) {
@@ -55,11 +51,15 @@ const createBootcamp = async (req, res) => {
 // Update bootcamp (protected)
 const updateBootcamp = async (req, res) => {
   try {
-    const updates = req.body;
-    const bootcamp = await prisma.bootcamp.update({
-      where: { id: parseInt(req.params.id) },
-      data: updates
-    });
+    const bootcamp = await Bootcamp.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
+    
+    if (!bootcamp) {
+      return res.status(404).json({ error: 'Bootcamp not found' });
+    }
     
     res.json(bootcamp);
   } catch (error) {
@@ -71,9 +71,11 @@ const updateBootcamp = async (req, res) => {
 // Delete bootcamp (protected)
 const deleteBootcamp = async (req, res) => {
   try {
-    await prisma.bootcamp.delete({
-      where: { id: parseInt(req.params.id) }
-    });
+    const bootcamp = await Bootcamp.findByIdAndDelete(req.params.id);
+    
+    if (!bootcamp) {
+      return res.status(404).json({ error: 'Bootcamp not found' });
+    }
     
     res.json({ message: 'Bootcamp deleted successfully' });
   } catch (error) {
@@ -85,11 +87,10 @@ const deleteBootcamp = async (req, res) => {
 // Get bootcamp applications (protected)
 const getBootcampApplications = async (req, res) => {
   try {
-    const applications = await prisma.bootcampApplication.findMany({
-      where: req.params.id ? { bootcampId: parseInt(req.params.id) } : {},
-      include: { bootcamp: true },
-      orderBy: { createdAt: 'desc' }
-    });
+    const filter = req.params.id ? { bootcamp: req.params.id } : {};
+    const applications = await BootcampApplication.find(filter)
+      .populate('bootcamp', 'title slug')
+      .sort({ createdAt: -1 });
     
     res.json(applications);
   } catch (error) {

@@ -1,5 +1,6 @@
 // Blog controller
-const prisma = require('../utils/prisma');
+const BlogPost = require('../models/BlogPost');
+const BlogCategory = require('../models/BlogCategory');
 
 // Get all blog posts
 const getAllPosts = async (req, res) => {
@@ -8,21 +9,23 @@ const getAllPosts = async (req, res) => {
     const take = parseInt(limit) || 10;
     const skip = (parseInt(page) - 1) * take;
     
-    const where = req.user ? {} : { published: true, draft: false };
+    const filter = req.user ? {} : { published: true };
     
     if (category) {
-      where.categories = { some: { name: category } };
+      const cat = await BlogCategory.findOne({ slug: category });
+      if (cat) {
+        filter.categories = cat._id;
+      }
     }
     
     const [posts, total] = await Promise.all([
-      prisma.blogPost.findMany({
-        where,
-        include: { categories: true },
-        orderBy: { createdAt: 'desc' },
-        take,
-        skip
-      }),
-      prisma.blogPost.count({ where })
+      BlogPost.find(filter)
+        .populate('categories', 'name slug')
+        .populate('author', 'name email')
+        .sort({ createdAt: -1 })
+        .limit(take)
+        .skip(skip),
+      BlogPost.countDocuments(filter)
     ]);
     
     res.json({
@@ -43,14 +46,17 @@ const getAllPosts = async (req, res) => {
 // Get post by slug
 const getPostBySlug = async (req, res) => {
   try {
-    const post = await prisma.blogPost.findUnique({
-      where: { slug: req.params.slug },
-      include: { categories: true }
-    });
+    const post = await BlogPost.findOne({ slug: req.params.slug })
+      .populate('categories', 'name slug')
+      .populate('author', 'name email');
     
-    if (!post || ((!post.published || post.draft) && !req.user)) {
+    if (!post || (!post.published && !req.user)) {
       return res.status(404).json({ error: 'Post not found' });
     }
+    
+    // Increment views
+    post.views += 1;
+    await post.save();
     
     res.json(post);
   } catch (error) {
@@ -62,34 +68,32 @@ const getPostBySlug = async (req, res) => {
 // Create post (protected)
 const createPost = async (req, res) => {
   try {
-    const { title, slug, content, featuredImage, published, draft, seoTitle, seoDescription, tags, categoryIds } = req.body;
+    const { title, slug, content, excerpt, featuredImage, published, categoryIds, tags, metaDescription, metaKeywords } = req.body;
     
     if (!title || !slug || !content) {
       return res.status(400).json({ error: 'Title, slug, and content are required' });
     }
     
-    const data = {
+    const postData = {
       title,
       slug,
       content,
+      excerpt,
       featuredImage,
       published: published ?? false,
-      draft: draft ?? true,
-      seoTitle,
-      seoDescription,
-      tags
+      author: req.user.userId,
+      tags,
+      metaDescription,
+      metaKeywords,
+      publishedAt: published ? new Date() : null
     };
     
     if (categoryIds && categoryIds.length > 0) {
-      data.categories = {
-        connect: categoryIds.map(id => ({ id: parseInt(id) }))
-      };
+      postData.categories = categoryIds;
     }
     
-    const post = await prisma.blogPost.create({
-      data,
-      include: { categories: true }
-    });
+    const post = await BlogPost.create(postData);
+    await post.populate(['categories', 'author']);
     
     res.status(201).json(post);
   } catch (error) {
@@ -103,19 +107,27 @@ const updatePost = async (req, res) => {
   try {
     const { categoryIds, ...updates } = req.body;
     
-    const data = { ...updates };
-    
     if (categoryIds) {
-      data.categories = {
-        set: categoryIds.map(id => ({ id: parseInt(id) }))
-      };
+      updates.categories = categoryIds;
     }
     
-    const post = await prisma.blogPost.update({
-      where: { id: parseInt(req.params.id) },
-      data,
-      include: { categories: true }
-    });
+    // If publishing now and wasn't published before, set publishedAt
+    if (updates.published && !updates.publishedAt) {
+      const existingPost = await BlogPost.findById(req.params.id);
+      if (!existingPost.published) {
+        updates.publishedAt = new Date();
+      }
+    }
+    
+    const post = await BlogPost.findByIdAndUpdate(
+      req.params.id,
+      updates,
+      { new: true, runValidators: true }
+    ).populate(['categories', 'author']);
+    
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
     
     res.json(post);
   } catch (error) {
@@ -127,9 +139,11 @@ const updatePost = async (req, res) => {
 // Delete post (protected)
 const deletePost = async (req, res) => {
   try {
-    await prisma.blogPost.delete({
-      where: { id: parseInt(req.params.id) }
-    });
+    const post = await BlogPost.findByIdAndDelete(req.params.id);
+    
+    if (!post) {
+      return res.status(404).json({ error: 'Post not found' });
+    }
     
     res.json({ message: 'Post deleted successfully' });
   } catch (error) {
@@ -141,10 +155,20 @@ const deletePost = async (req, res) => {
 // Get all categories
 const getAllCategories = async (req, res) => {
   try {
-    const categories = await prisma.blogCategory.findMany({
-      include: { _count: { select: { posts: true } } }
-    });
-    res.json(categories);
+    const categories = await BlogCategory.find();
+    
+    // Add post count to each category
+    const categoriesWithCount = await Promise.all(
+      categories.map(async (cat) => {
+        const count = await BlogPost.countDocuments({ categories: cat._id });
+        return {
+          ...cat.toObject(),
+          postCount: count
+        };
+      })
+    );
+    
+    res.json(categoriesWithCount);
   } catch (error) {
     console.error('Get categories error:', error);
     res.status(500).json({ error: 'Failed to fetch categories' });
@@ -154,15 +178,13 @@ const getAllCategories = async (req, res) => {
 // Create category (protected)
 const createCategory = async (req, res) => {
   try {
-    const { name } = req.body;
+    const { name, slug, description } = req.body;
     
-    if (!name) {
-      return res.status(400).json({ error: 'Name is required' });
+    if (!name || !slug) {
+      return res.status(400).json({ error: 'Name and slug are required' });
     }
     
-    const category = await prisma.blogCategory.create({
-      data: { name }
-    });
+    const category = await BlogCategory.create({ name, slug, description });
     
     res.status(201).json(category);
   } catch (error) {

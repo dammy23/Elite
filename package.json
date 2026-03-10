@@ -18,15 +18,9 @@
     "lint:panel": "npx eslint ./panel/src",
     "lint:website": "npm --prefix ./website run lint",
     "lint:both": "concurrently \"npx eslint ./panel/src\" \"npm --prefix ./website run lint\"",
-    "prisma:generate": "prisma generate",
-    "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "seed": "node server/seed-mongodb.js"
   },
   "devDependencies": {
-    "concurrently": "^8.2.2",
-    "prisma": "^5.0.0"
-  },
-  "dependencies": {
-    "@prisma/client": "^5.0.0"
+    "concurrently": "^8.2.2"
   }
 }

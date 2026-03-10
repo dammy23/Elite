@@ -2,6 +2,16 @@
 
 Get the complete IT consultancy website with admin CMS up and running in 5 minutes!
 
+## 📋 Prerequisites
+
+- Node.js (v16+)
+- MongoDB (see [MONGODB_SETUP.md](MONGODB_SETUP.md))
+
+**Quick MongoDB Install:**
+- **Windows**: Download from https://www.mongodb.com/try/download/community
+- **Mac**: `brew install mongodb-community && brew services start mongodb-community`
+- **Cloud**: Use MongoDB Atlas (free tier) - https://www.mongodb.com/cloud/atlas
+
 ## ⚡ Installation (One Command)
 
 ```bash
@@ -14,12 +24,16 @@ npm install && npm run install:all
 ## 🗄️ Database Setup
 
 ```bash
-# Generate Prisma client and create database
-npm run prisma:generate
-npm run prisma:migrate
+# 1. Ensure MongoDB is running
+# Windows: Check Services app for "MongoDB" service
+# Mac/Linux: sudo systemctl status mongod
 
-# Seed with initial data
-node server/seed-simple.js
+# 2. Update .env file
+# Copy .env.example to .env and set:
+MONGODB_URI=mongodb://localhost:27017/elite_consultancy
+
+# 3. Seed with initial data
+npm run seed
 ```
 
 **Default Admin Login:**
@@ -149,7 +163,7 @@ npm run prisma:generate
 
 ### Database connection error
 - Using SQLite (default): Should work automatically
-- Using MySQL: Check DATABASE_URL in `.env`
+- Using MySQL: Check ELITE_DATABASE_URL in `.env`
 
 ### Module not found
 ```bash

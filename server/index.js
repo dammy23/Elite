@@ -5,6 +5,7 @@ const cors = require('cors');
 const helmet = require('helmet');
 const morgan = require('morgan');
 const path = require('path');
+const connectDB = require('./config/database');
 const { apiLimiter } = require('./middleware/validation');
 
 const app = express();
@@ -68,8 +69,15 @@ module.exports = app;
 // Start server if run directly
 if (require.main === module) {
   const PORT = process.env.PORT || 4000;
-  app.listen(PORT, () => {
-    console.log(`✅ Server running on port ${PORT}`);
-    console.log(`📡 API available at http://localhost:${PORT}/api`);
+  
+  // Connect to MongoDB before starting server
+  connectDB().then(() => {
+    app.listen(PORT, () => {
+      console.log(`✅ Server running on port ${PORT}`);
+      console.log(`📡 API available at http://localhost:${PORT}/api`);
+    });
+  }).catch((err) => {
+    console.error('Failed to connect to database:', err);
+    process.exit(1);
   });
 }

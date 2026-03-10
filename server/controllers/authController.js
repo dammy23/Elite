@@ -1,5 +1,5 @@
 // Authentication controller
-const prisma = require('../utils/prisma');
+const User = require('../models/User');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 
@@ -12,7 +12,7 @@ const login = async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required' });
     }
     
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await User.findOne({ email });
     
     if (!user) {
       return res.status(401).json({ error: 'Invalid credentials' });
@@ -25,7 +25,7 @@ const login = async (req, res) => {
     }
     
     const token = jwt.sign(
-      { userId: user.id, email: user.email },
+      { userId: user._id.toString(), email: user.email },
       process.env.JWT_SECRET || 'default_secret',
       { expiresIn: '7d' }
     );
@@ -33,7 +33,7 @@ const login = async (req, res) => {
     res.json({
       token,
       user: {
-        id: user.id,
+        id: user._id,
         email: user.email,
         name: user.name
       }
@@ -53,7 +53,7 @@ const register = async (req, res) => {
       return res.status(400).json({ error: 'Email and password are required' });
     }
     
-    const existingUser = await prisma.user.findUnique({ where: { email } });
+    const existingUser = await User.findOne({ email });
     
     if (existingUser) {
       return res.status(400).json({ error: 'User already exists' });
@@ -61,17 +61,15 @@ const register = async (req, res) => {
     
     const hashedPassword = await bcrypt.hash(password, 10);
     
-    const user = await prisma.user.create({
-      data: {
-        email,
-        password: hashedPassword,
-        name
-      }
+    const user = await User.create({
+      email,
+      password: hashedPassword,
+      name
     });
     
     res.status(201).json({
       user: {
-        id: user.id,
+        id: user._id,
         email: user.email,
         name: user.name
       }
@@ -85,10 +83,7 @@ const register = async (req, res) => {
 // Get current user
 const getMe = async (req, res) => {
   try {
-    const user = await prisma.user.findUnique({
-      where: { id: req.user.userId },
-      select: { id: true, email: true, name: true, createdAt: true }
-    });
+    const user = await User.findById(req.user.userId).select('email name createdAt');
     
     if (!user) {
       return res.status(404).json({ error: 'User not found' });

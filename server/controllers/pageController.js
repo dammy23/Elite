@@ -1,12 +1,11 @@
 // Pages controller
-const prisma = require('../utils/prisma');
+const Page = require('../models/Page');
 
 // Get all pages
 const getAllPages = async (req, res) => {
   try {
-    const pages = await prisma.page.findMany({
-      where: req.user ? {} : { published: true }
-    });
+    const filter = req.user ? {} : { published: true };
+    const pages = await Page.find(filter);
     res.json(pages);
   } catch (error) {
     console.error('Get pages error:', error);
@@ -17,9 +16,7 @@ const getAllPages = async (req, res) => {
 // Get page by slug
 const getPageBySlug = async (req, res) => {
   try {
-    const page = await prisma.page.findUnique({
-      where: { slug: req.params.slug }
-    });
+    const page = await Page.findOne({ slug: req.params.slug });
     
     if (!page || (!page.published && !req.user)) {
       return res.status(404).json({ error: 'Page not found' });
@@ -35,14 +32,19 @@ const getPageBySlug = async (req, res) => {
 // Create page (protected)
 const createPage = async (req, res) => {
   try {
-    const { slug, title, content, published } = req.body;
+    const { slug, title, content, published, metaDescription, metaKeywords } = req.body;
     
     if (!slug || !title || !content) {
       return res.status(400).json({ error: 'Slug, title, and content are required' });
     }
     
-    const page = await prisma.page.create({
-      data: { slug, title, content, published: published || true }
+    const page = await Page.create({ 
+      slug, 
+      title, 
+      content, 
+      published: published !== undefined ? published : true,
+      metaDescription,
+      metaKeywords
     });
     
     res.status(201).json(page);
@@ -55,12 +57,15 @@ const createPage = async (req, res) => {
 // Update page (protected)
 const updatePage = async (req, res) => {
   try {
-    const { title, content, published } = req.body;
+    const page = await Page.findByIdAndUpdate(
+      req.params.id,
+      req.body,
+      { new: true, runValidators: true }
+    );
     
-    const page = await prisma.page.update({
-      where: { id: parseInt(req.params.id) },
-      data: { title, content, published }
-    });
+    if (!page) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
     
     res.json(page);
   } catch (error) {
@@ -72,9 +77,11 @@ const updatePage = async (req, res) => {
 // Delete page (protected)
 const deletePage = async (req, res) => {
   try {
-    await prisma.page.delete({
-      where: { id: parseInt(req.params.id) }
-    });
+    const page = await Page.findByIdAndDelete(req.params.id);
+    
+    if (!page) {
+      return res.status(404).json({ error: 'Page not found' });
+    }
     
     res.json({ message: 'Page deleted successfully' });
   } catch (error) {

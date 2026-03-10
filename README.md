@@ -1,6 +1,6 @@
 # Elite 247 IT Consultancy - Full-Stack CMS Platform
 
-A complete full-stack IT consultancy website with admin-managed content system built with React, Node.js, Express, Prisma, and SQLite/MySQL.
+A complete full-stack IT consultancy website with admin-managed content system built with React, Node.js, Express, MongoDB, and Mongoose.
 
 ## 🏗️ Project Structure
 
@@ -9,20 +9,24 @@ Elite247/
 ├── website/          # Public-facing React website
 ├── panel/            # Admin dashboard React app
 ├── server/           # Node.js Express API backend
-├── prisma/           # Database schema and migrations
+│   ├── models/       # Mongoose models
+│   ├── controllers/  # Route controllers
+│   ├── routes/       # API routes
+│   ├── middleware/   # Auth, validation, upload
+│   └── config/       # Database configuration
 ├── profile.txt       # Company profile content
 └── README.md         # This file
 ```
 
 ## 🚀 Features
 
-### Backend (Node.js + Express + Prisma)
+### Backend (Node.js + Express + MongoDB)
 - ✅ RESTful API architecture
 - ✅ JWT authentication
 - ✅ Full CRUD operations for all content types
 - ✅ File upload support (images, documents)
 - ✅ Rate limiting and input validation
-- ✅ SQLite database (easily switchable to MySQL)
+- ✅ MongoDB with Mongoose ODM
 - ✅ Seeded initial content from company profile
 
 ### Content Management
@@ -46,11 +50,19 @@ Elite247/
 
 - Node.js (v16 or higher)
 - npm or yarn
-- MySQL (optional - using SQLite by default)
+- MongoDB (v5.0 or higher) - See [MONGODB_SETUP.md](MONGODB_SETUP.md)
 
 ## 🛠️ Installation
 
-### 1. Install Dependencies
+### 1. Install MongoDB
+
+See [MONGODB_SETUP.md](MONGODB_SETUP.md) for detailed installation instructions.
+
+**Quick options:**
+- **Local**: Install MongoDB Community Server
+- **Cloud**: Use MongoDB Atlas (free tier available)
+
+### 2. Install Dependencies
 
 ```bash
 # Install root dependencies
@@ -60,43 +72,30 @@ npm install
 npm run install:all
 ```
 
-### 2. Database Setup
-
-The project uses SQLite by default for quick setup. To use MySQL instead:
-
-1. Install and start MySQL
-2. Create database: `CREATE DATABASE elite247_cms;`
-3. Update `prisma/schema.prisma`:
-   ```prisma
-   datasource db {
-     provider = "mysql"
-     url      = env("DATABASE_URL")
-   }
-   ```
-4. Update `.env`: `DATABASE_URL="mysql://user:password@localhost:3306/elite247_cms"`
-
 ### 3. Environment Configuration
 
-Update `.env` with your settings:
+Copy `.env.example` to `.env` and update:
 
 ```env
-DATABASE_URL="file:./dev.db"  # or MySQL connection string
+MONGODB_URI="mongodb://localhost:27017/elite_consultancy"
+# Or for MongoDB Atlas:
+# MONGODB_URI="mongodb+srv://username:password@cluster.mongodb.net/elite_consultancy"
+
 JWT_SECRET="your_secure_secret_key_here"
 PORT=4000
 ```
 
-### 4. Generate Prisma Client & Run Migrations
+### 4. Seed Initial Data
 
 ```bash
-npm run prisma:generate
-npm run prisma:migrate
+npm run seed
 ```
 
-### 5. Seed Initial Data
-
-```bash
-node server/seed-simple.js
-```
+This will create:
+- Admin user (admin@elite247.com / admin123)
+- Sample pages, services, bootcamps
+- Blog categories and sample post
+- Team members and testimonials
 
 **Default Admin Credentials:**
 - Email: `admin@elite247.com`
@@ -162,6 +161,19 @@ npm run start:panel
 
 ```
 server/
+├── config/           # Configuration
+│   └── database.js   # MongoDB connection
+├── models/           # Mongoose models
+│   ├── User.js
+│   ├── Page.js
+│   ├── Service.js
+│   ├── Bootcamp.js
+│   ├── BlogPost.js
+│   ├── BlogCategory.js
+│   ├── TeamMember.js
+│   ├── Testimonial.js
+│   ├── ContactSubmission.js
+│   └── BootcampApplication.js
 ├── controllers/      # Business logic
 │   ├── authController.js
 │   ├── pageController.js
@@ -181,11 +193,9 @@ server/
 │   ├── blog.js
 │   ├── content.js
 │   └── upload.js
-├── utils/            # Utilities
-│   └── prisma.js
 ├── uploads/          # Uploaded files
 ├── index.js          # Server entry point
-└── seed-simple.js    # Database seeder
+└── seed-mongodb.js   # Database seeder
 ```
 
 ## 🔐 Security
@@ -217,35 +227,53 @@ curl -X POST http://localhost:4000/api/services \
   -d '{"title":"New Service","slug":"new-service","description":"Description"}'
 ```
 
-## 📦 Database Schema
+## 📦 Database Schema (MongoDB Collections)
 
-- **users** - Admin accounts
-- **pages** - CMS pages
-- **services** - IT consulting services
-- **bootcamps** - Training programs
-- **blogPost** - Blog articles
-- **blogCategory** - Blog categories
-- **teamMembers** - Team member profiles
-- **testimonials** - Client testimonials
-- **contactSubmissions** - Contact form entries
-- **bootcampApplications** - Bootcamp applications
+- **users** - Admin accounts (email, password, name, role)
+- **pages** - CMS pages (title, slug, content, published)
+- **services** - IT consulting services (title, descriptions, technologies, benefits)
+- **bootcamps** - Training programs (title, duration, level, price, curriculum)
+- **blogposts** - Blog articles (with author and categories references)
+- **blogcategories** - Blog categories (name, slug, description)
+- **teammembers** - Team member profiles (name, position, bio, socials)
+- **testimonials** - Client testimonials (name, company, content, rating)
+- **contactsubmissions** - Contact form entries (name, email, message, status)
+- **bootcampapplications** - Bootcamp applications (with bootcamp reference)
 
 ## 🚢 Deployment
 
-### Backend (Node.js)
-- Deploy to Heroku, Render, Railway, or VPS
-- Set environment variables
-- Run migrations: `npx prisma migrate deploy`
-- Start server: `npm start`
+### Backend (Node.js + MongoDB)
+**Option 1: Railway/Render/Heroku**
+- Connect GitHub repository
+- Set environment variables (MONGODB_URI, JWT_SECRET)
+- Deploy automatically
+
+**Option 2: VPS (DigitalOcean, Linode, AWS EC2)**
+- Install Node.js and MongoDB
+- Clone repository
+- Set up environment variables
+- Use PM2 for process management
+- Configure nginx as reverse proxy
+
+### Database Options
+**Local Development:**
+- MongoDB Community Server (localhost)
+
+**Production:**
+- **MongoDB Atlas** (Recommended - Free tier available)
+  - Fully managed, automated backups
+  - Global clusters, excellent performance
+  - Easy setup and scaling
+  
+- **Self-hosted MongoDB**
+  - Install on VPS
+  - Configure replica sets for HA
+  - Set up backups and monitoring
 
 ### Frontend (React)
-- Build: `npm run build`
+- Build: `npm run build` (in website and panel folders)
 - Deploy to Vercel, Netlify, or static hosting
-- Update API base URL to production backend
-
-### Database
-- SQLite: Bundle with backend
-- MySQL: Use managed service (PlanetScale, AWS RDS, etc.)
+- Update API base URL in frontend .env files to production backend
 
 ## 📝 TODO / Next Steps
 

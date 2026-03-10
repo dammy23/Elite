@@ -43,17 +43,17 @@ EXIT;
 
 ### 4. Update .env File
 
-Update the `DATABASE_URL` in the `.env` file with your actual credentials:
+Update the `ELITE_DATABASE_URL` in the `.env` file with your actual credentials:
 
 ```env
 # If using XAMPP (usually no password)
-DATABASE_URL="mysql://root@localhost:3306/elite247_cms"
+ELITE_DATABASE_URL="mysql://root@localhost:3306/elite247_cms"
 
 # If you set a password
-DATABASE_URL="mysql://root:your_password@localhost:3306/elite247_cms"
+ELITE_DATABASE_URL="mysql://root:your_password@localhost:3306/elite247_cms"
 
 # If using Docker with the command above
-DATABASE_URL="mysql://root:password@localhost:3306/elite247_cms"
+ELITE_DATABASE_URL="mysql://root:password@localhost:3306/elite247_cms"
 ```
 
 ### 5. Run Prisma Migrations
@@ -83,7 +83,7 @@ npm --prefix ./server run seed
 - Check database name spelling in .env
 
 ### Error: "Access denied"
-- Verify username and password in DATABASE_URL
+- Verify username and password in ELITE_DATABASE_URL
 - Check MySQL user permissions
 
 ## Alternative: Using SQLite for Development
@@ -100,7 +100,7 @@ datasource db {
 
 2. Update `.env`:
 ```env
-DATABASE_URL="file:./dev.db"
+ELITE_DATABASE_URL="file:./dev.db"
 ```
 
 3. Run migrations:
