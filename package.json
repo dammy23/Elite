@@ -1,0 +1,32 @@
+{
+  "name": "elite247-root",
+  "private": true,
+  "scripts": {
+    "start:panel": "npm --prefix ./panel start",
+    "start:website": "npm --prefix ./website dev",
+    "start:server": "npm --prefix ./server run dev",
+    "start:both": "concurrently \"npm --prefix ./panel start\" \"npm --prefix ./website dev\"",
+    "start:all": "concurrently \"npm --prefix ./panel start\" \"npm --prefix ./website dev\" \"npm --prefix ./server run dev\"",
+    "install:panel": "npm --prefix ./panel install",
+    "install:website": "npm --prefix ./website install",
+    "install:server": "npm --prefix ./server install",
+    "install:both": "concurrently \"npm --prefix ./panel install\" \"npm --prefix ./website install\"",
+    "install:all": "concurrently \"npm --prefix ./panel install\" \"npm --prefix ./website install\" \"npm --prefix ./server install\"",
+    "test:panel": "npm --prefix ./panel test",
+    "test:website": "npm --prefix ./website test || echo 'No test script in website'",
+    "test:both": "concurrently \"npm --prefix ./panel test\" \"npm --prefix ./website test || echo 'No test script in website'\"",
+    "lint:panel": "npx eslint ./panel/src",
+    "lint:website": "npm --prefix ./website run lint",
+    "lint:both": "concurrently \"npx eslint ./panel/src\" \"npm --prefix ./website run lint\"",
+    "prisma:generate": "prisma generate",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:studio": "prisma studio"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "prisma": "^5.0.0"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.0.0"
+  }
+}

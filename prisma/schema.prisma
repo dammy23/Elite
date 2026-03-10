@@ -1,0 +1,121 @@
+// Prisma schema for IT consultancy CMS
+// MySQL connection required in .env
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+model User {
+  id        Int      @id @default(autoincrement())
+  email     String   @unique
+  password  String
+  name      String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Page {
+  id        Int      @id @default(autoincrement())
+  slug      String   @unique
+  title     String
+  content   String
+  published Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Service {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  description String
+  problems  String?
+  technologies String?
+  benefits   String?
+  cta        String?
+  published  Boolean @default(true)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model Bootcamp {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  description String
+  curriculum String?
+  duration   String?
+  instructor String?
+  pricing    String?
+  published  Boolean @default(true)
+  applications BootcampApplication[]
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+model BlogPost {
+  id        Int      @id @default(autoincrement())
+  title     String
+  slug      String   @unique
+  content   String
+  featuredImage String?
+  published  Boolean @default(false)
+  draft      Boolean @default(true)
+  seoTitle   String?
+  seoDescription String?
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+  categories BlogCategory[]
+  tags       String?
+}
+
+model BlogCategory {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  posts     BlogPost[]
+}
+
+model TeamMember {
+  id        Int      @id @default(autoincrement())
+  name      String
+  role      String
+  bio       String?
+  image     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Testimonial {
+  id        Int      @id @default(autoincrement())
+  author    String
+  content   String
+  image     String?
+  published Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model ContactSubmission {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  message   String
+  type      String?
+  createdAt DateTime @default(now())
+}
+
+model BootcampApplication {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String
+  phone     String?
+  bootcamp  Bootcamp @relation(fields: [bootcampId], references: [id])
+  bootcampId Int
+  message   String?
+  createdAt DateTime @default(now())
+}
